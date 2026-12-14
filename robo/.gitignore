@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 *.log
 saida/logs/
+se-metadata.json

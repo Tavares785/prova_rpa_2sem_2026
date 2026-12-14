@@ -93,16 +93,29 @@ python main.py tudo --limpar-estado   # limpa estado/estado.json antes de execut
 
 ## Decisões e limitações
 
+### Decisões técnicas
+
 1. **Carregamento explícito de booleanos e tipos em `config/settings.py`:**
    - *Alternativa descartada:* usar `os.getenv(...)` espalhado pelos módulos e `bool(valor)`.
    - *Motivo:* em Python, `bool("false")` retorna `True`. Centralizar a conversão em uma `dataclass(frozen=True)` garante tipos exatos (`str`, `int`, `float`, `bool`) e evita falhas silenciosas em flags como `MODO_PRODUCAO` e `TSL`.
-2. **Persistência atômica em `estado/estado.json` via arquivo temporário (`.tmp` + `replace`):**
-   - *Alternativa descartada:* gravar diretamente em `estado.json` apenas ao final da execução.
-   - *Motivo:* se o processo for interrompido por `Ctrl+C` ou falha de rede no meio da gravação, uma escrita direta pode corromper o JSON. A substituição atômica por item concluído preserva a retomada segura.
+2. **Persistência atômica em `estado/estado.json` por item concluído (`.tmp` + `replace`):**
+   - *Alternativa descartada:* gravar `estado.json` apenas ao término de cada etapa (`erp` e `portal`).
+   - *Motivo:* uma interrupção no meio (`Ctrl+C` ou queda de rede) faria reenviar ou reaprovar itens já processados. A escrita atômica item a item (com `threading.Lock` nos workers de `erp_api.py`) permite retomada sem corromper o arquivo.
 3. **Uso de `openpyxl` puro em vez de `pandas` para planilhas Excel:**
    - *Alternativa descartada:* adicionar `pandas` como dependência obrigatória.
-   - *Motivo:* `openpyxl` já atende à leitura de `dados/fornecedores.xlsx` e geração controlada das 4 abas de `relatorio_faturas.xlsx` com menor sobrecarga de instalação no Python 3.14.
+   - *Motivo:* `openpyxl` atende diretamente à leitura de `dados/fornecedores.xlsx` e geração das 4 abas de `relatorio_faturas.xlsx` com formatação numérica (`0.00`) e menor sobrecarga de dependências no Python 3.14.
+4. **Sincronização do Selenium com `WebDriverWait` e fallback de driver em cache (`portal.py`):**
+   - *Alternativa descartada:* pausas fixas com `time.sleep()` ou depender apenas de download online do Selenium Manager em tempo de execução.
+   - *Motivo:* `WebDriverWait` + `expected_conditions` elimina esperas arbitrárias na paginação JS, `<select>` assíncrono, `iframe`, `confirm` e nova aba; o fallback para `chromedriver.exe` já em cache mantém a execução funcional mesmo em ambientes offline.
 
-### Limitações conhecidas (em evolução)
-- **Módulos de domínio em construção:** nesta etapa inicial de estruturação (`Passo 2`), os comandos `lote`, `desktop`, `catalogo`, `faturas`, `erp`, `portal`, `email` e `tudo` retornam código de saída `1` indicando implementação pendente até a conclusão de cada aula.
-- **Dependência de estado local versus estado do sistema:** `estado/estado.json` registra apenas o que este robô concluiu localmente; caso os sistemas-alvo sejam resetados (`servidor.py --reset`) sem `--limpar-estado`, há risco de divergência até a reexecução limpa.
+### Limitações conhecidas e melhorias planejadas
+
+1. **Fragilidade de layout/resolução na etapa `desktop` (PyAutoGUI):**
+   - *Limitação:* o foco no campo `ID do pagamento` usa proporção geométrica fixa da janela `"ERP Legado - Contas a Pagar"` (`480x300`), e a digitação exige que nenhuma outra janela ou popup roube o foco durante o loop.
+   - *Como corrigir:* combinar reconhecimento visual por imagem (`locateOnScreen` com `confidence`) para os campos e botão Salvar, além de validar o texto da barra de status/erro antes de avançar.
+2. **Divergência entre `estado/estado.json` local e reset do servidor:**
+   - *Limitação:* se `sistema/servidor.py --reset` for executado sem `--limpar-estado`, o estado local continuará marcando faturas como já lançadas/aprovadas mesmo após o servidor apagar `sistema/registros/`.
+   - *Como corrigir:* adicionar na etapa `erp` e `portal` uma verificação opcional de reconciliação (consultar o protocolo/estado no servidor quando `estado.json` indicar item concluído) antes de pular o envio.
+3. **Extração de PDFs baseada apenas em texto nativo (`pypdf`):**
+   - *Limitação:* faturas digitalizadas como imagem (sem camada de texto) caem em `ARQUIVO_ILEGIVEL` e vão para `pendencias`.
+   - *Como corrigir:* integrar um estágio de OCR (ex.: `pytesseract` + `pdf2image`) como fallback antes de classificar o PDF como ilegível.
