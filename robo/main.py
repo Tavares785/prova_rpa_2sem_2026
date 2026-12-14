@@ -96,6 +96,10 @@ def execute_command(
         logger.warning("Comando '%s' pendente de implementação: %s", command, exc)
         print(f"Aviso: {exc}", file=sys.stderr)
         return 1
+    except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        logger.error("Erro operacional ao executar '%s': %s", command, exc)
+        print(f"Erro ao executar '{command}': {exc}", file=sys.stderr)
+        return 1
     except Exception as exc:  # noqa: BLE001
         logger.exception("Falha ao executar comando '%s': %s", command, exc)
         print(f"Erro ao executar '{command}': {exc}", file=sys.stderr)
