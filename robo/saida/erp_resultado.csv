@@ -1,0 +1,8 @@
+numero;documento;vencimento;valor_brl;status;mensagem
+PG-0101;11.222.333/0001-81;05/12/2026;1250.00;JA_LANCADO;Pagamento já existente no ERP.
+PG-0102;22.333.444/0001-81;06/12/2026;830.40;JA_LANCADO;Pagamento já existente no ERP.
+PG-0104;44.555.666/0001-81;08/12/2026;450.90;JA_LANCADO;Pagamento já existente no ERP.
+PG-0108;77.888.999/0001-81;12/12/2026;2999.99;JA_LANCADO;Pagamento já existente no ERP.
+PG-0201;88.999.000/0001-98;14/12/2026;640.00;JA_LANCADO;Pagamento já existente no ERP.
+PG-0301;66.777.888/0001-81;21/12/2026;5432.10;JA_LANCADO;Pagamento já existente no ERP.
+PG-0302;77.888.999/0001-81;22/12/2026;199.90;JA_LANCADO;Pagamento já existente no ERP.

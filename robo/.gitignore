@@ -1,0 +1,14 @@
+nano robo/.gitignore
+
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Dados locais
+/estado/*.json
+/saida/logs/
+
+# Evidências que serão entregues
+/saida/evidencias/
